@@ -1,7 +1,6 @@
 module
 
 public import Erdos36UpperBound.DirectConv
-public import Erdos36UpperBound.DirectData.All
 public import Erdos36UpperBound.DirectData.A00
 public import Erdos36UpperBound.DirectData.B20
 
