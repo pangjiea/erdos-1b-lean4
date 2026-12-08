@@ -2,7 +2,7 @@
 module
 
 public import Erdos36UpperBound.DirectData.Const
-public import Erdos36UpperBound.DirectData.B07
+public import Erdos36UpperBound.DirectData.B02
 
 
 @[expose] public section
