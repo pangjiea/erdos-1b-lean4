@@ -1,0 +1,157 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "A Certified Upper Bound of 0.380855628332897942 for Erdős's Minimum Overlap Problem (Erdős Problem #36)"
+  description: >-
+    A complete Lean 4.36.0 / Mathlib formalization establishing the continuous upper bound
+    inf_f sup_{x in [-2, 2]} OverlapInt(f, x) <= 775186069158899838746700177428097111 /
+    2035380368545652430383954561054277632 < 0.380855628332897942 for the continuous
+    formulation of Erdős's Minimum Overlap Problem (Erdős Problem #36 / C_{1b}).
+    The witness is an N = 9,633,792 = 147 * 2^16 equal-cell rational step function on
+    [-1, 1] with common denominator D = 2^50 and exact total mass 1, obtained by
+    two-round 80-bit extended-precision Projected L-BFGS refinement (exploiting the mod-8
+    lag parity gap) followed by exact-mass rounding to D = 2^50, strictly improving upon
+    J. P. Samar's N = 9,633,792, D = 2^50 witness (0.380855628332898537) by -5.944e-16.
+    The Lean 4 proof architecture (StepBridge, DiscreteBridge, Kronecker-packed range
+    trees, and 42-shard carry-free O(R)-zip block-convolution) is adapted under Apache-2.0
+    from jsamar/erdos36-upper-bound-lean4 with regenerated 126-bit Kronecker witness shards
+    and verified purely inside Lean 4's kernel (decide +kernel, zero native_decide, zero
+    sorry, standard axioms [propext, Classical.choice, Quot.sound] only).
+  authors:
+    - "Liming Pang"
+  responsible_maintainers:
+    - "Liming Pang"
+  license: "Apache-2.0"
+
+classification:
+  arxiv: ["math.NT", "math.CO"]
+  msc2020: ["11B75", "11B30", "05D99", "42A05"]
+
+sources:
+  - title: "A Certified Upper Bound of 0.380855628332897942 for Erdős's Minimum Overlap Problem (Erdős Problem #36)"
+    authors:
+      - "Liming Pang"
+    type: "original-proof"
+    relationship: "other"
+    note: >-
+      Refined N = 9,633,792 (D = 2^50) rational step-function witness and regenerated
+      Lean 4.36.0 / Mathlib kernel-verified formalization establishing the continuous
+      overlap bound <= 775186069158899838746700177428097111 /
+      2035380368545652430383954561054277632 < 0.380855628332897942.
+  - title: "Some remarks on number theory (in Hebrew)"
+    authors:
+      - "Paul Erdős"
+    type: "article"
+    location: "Riveon Lematematika 9 (1955), 45-48"
+    relationship: "background"
+    note: "Original formulation of the Minimum Overlap Problem (Erdős Problem #36)."
+  - title: "The minimum overlap problem revisited"
+    authors:
+      - "Jan Kristian Haugland"
+    type: "preprint"
+    location: "https://arxiv.org/abs/1609.08000"
+    relationship: "background"
+    note: >-
+      Establishes the equivalence between the discrete minimum overlap limit
+      lim_{N -> infty} M(N)/N and the continuous functional infimum C_{1b} bounded here.
+  - title: "A Certified Upper Bound of 0.380855628332898537 for Erdős's Minimum Overlap Problem (Erdős Problem #36)"
+    authors:
+      - "J. P. Samar"
+    type: "formalization"
+    location: "https://github.com/jsamar/erdos36-upper-bound-lean4/tree/aed3a50787937b0f6822c9d0280a14ed90318d84"
+    relationship: "background"
+    note: >-
+      Source of the Apache-2.0 Lean 4.36.0 proof architecture (StepBridge, DiscreteBridge,
+      Kronecker range trees, and 42-shard carry-free O(R)-zip block-convolution) and the
+      prior N = 9,633,792, D = 2^50 witness (0.380855628332898537), which is strictly
+      improved here to 0.380855628332897942 (-5.944e-16).
+
+related_formalizations:
+  - id: "https://github.com/jsamar/erdos36-upper-bound-lean4/tree/aed3a50787937b0f6822c9d0280a14ed90318d84"
+    relationship: "adapts"
+    note: >-
+      Adapts the Apache-2.0 Lean 4.36.0 continuous-to-discrete step-function bridge,
+      Kronecker range-check trees, and 42-shard carry-free O(R)-zip block-convolution
+      framework with regenerated 126-bit witness shards for the refined D = 2^50 step
+      function, strictly improving the certified continuous upper bound on the same
+      N = 9,633,792, D = 2^50 grid from 0.380855628332898537 to 0.380855628332897942
+      (-5.944e-16).
+
+status:
+  scope: >-
+    Lean 4 mechanically verifies both headline continuous upper-bound theorems in
+    Challenge.lean — Erdos36UB.erdos_36_upper_exact (existence of a measurable witness
+    f : R -> R with 0 <= f <= 1, supported on [-1, 1], integral 1 on [-1, 1], and
+    OverlapInt f x <= 775186069158899838746700177428097111 /
+    2035380368545652430383954561054277632 for all x in [-2, 2], and in fact for all x in R
+    via erdos_36_upper_exact_all) and Erdos36UB.erdos_36_upper_decimal (strict decimal bound
+    OverlapInt f x < 0.380855628332897942 for all x in [-2, 2]) — across 156 Lean modules
+    with zero sorry, zero admit, zero native_decide, and strictly the three standard Lean
+    axioms [propext, Classical.choice, Quot.sound]. The discrete-to-continuous equivalence
+    between lim_{N -> infty} M(N)/N and the continuous infimum C_{1b} (Haugland 2016) is
+    cited from the literature and is not separately mechanized in this repository.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Google DeepMind Antigravity"]
+      framework: "AI-assisted workflow"
+      tool_setup: >-
+        Used for 80-bit extended-precision OpenMP Projected L-BFGS witness refinement,
+        126-bit Kronecker witness shard generation, zero-float C99 NTT/CRT cross-checking,
+        and adapting the Lean 4.36.0 / Mathlib formalization.
+      cost:
+        spend_usd: "not tracked"
+  spend_usd: "not tracked"
+  notes: >-
+    Prepared with AI assistance (Google DeepMind Antigravity) under the responsibility and
+    review of Liming Pang. The offline numerical optimizer is completely untrusted: all
+    witness bounds, mass conservation, piecewise-affine continuous bridge lemmas, and
+    cross-correlation inequalities are verified inside Lean 4's kernel via decide +kernel
+    with zero native_decide.
+
+fidelity:
+  divergences: >-
+    None known relative to the continuous formulation of C_{1b} on
+    teorth/optimizationproblems/constants/1b.html. All definitions in Erdos36UpperBound/Defs.lean
+    match Challenge.lean verbatim. As noted in status.scope, this repository formalizes the
+    continuous overlap problem directly and does not re-prove Haugland's equivalence with the
+    discrete combinatorial limit lim_{N -> infty} M(N)/N.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Liming Pang"
+  notes: >-
+    Author's self-assessment and automated Lean 4.36.0 kernel verification covering full
+    compilation (`lake build Solution`, 5,716 jobs, exit code 0), `lake env lean VerifyAll.lean`
+    confirming exact theorem types and strictly `[propext, Classical.choice, Quot.sound]`
+    axioms with zero sorry and zero native_decide, plus independent zero-float C99 3-prime
+    NTT/CRT corroboration of the exact integer peak T = 2325558207476699516240100532284291333.
+
+alignment:
+  namespace: "Erdos36UB"
+  statements:
+    - source: "Continuous Minimum Overlap Exact Rational Upper Bound (N = 9,633,792, D = 2^50)"
+      lean: "Erdos36UB.erdos_36_upper_exact"
+      module: "Solution"
+      status: "proved"
+      note: >-
+        Proves existence of a valid continuous witness f on [-1, 1] with OverlapInt f x <=
+        775186069158899838746700177428097111 / 2035380368545652430383954561054277632 for all
+        x in [-2, 2].
+    - source: "Continuous Minimum Overlap 18-Decimal Upper Bound (0.380855628332897942)"
+      lean: "Erdos36UB.erdos_36_upper_decimal"
+      module: "Solution"
+      status: "proved"
+      note: >-
+        Proves existence of a valid continuous witness f on [-1, 1] with OverlapInt f x <
+        380855628332897942 / 1000000000000000000 for all x in [-2, 2].
+
+acknowledgements: >-
+  Lean 4 and Mathlib contributors, and J. P. Samar for the Apache-2.0 Lean 4.36.0
+  proof architecture in jsamar/erdos36-upper-bound-lean4.

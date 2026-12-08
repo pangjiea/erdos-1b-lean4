@@ -1,4 +1,6 @@
-import Solution
+module
+
+public import Solution
 
 #check (Erdos36UB.erdos_36_upper_exact :
   ∃ f : ℝ → ℝ, Erdos36UB.IsValidWitness f ∧ ∀ x ∈ Set.Icc (-2 : ℝ) 2, Erdos36UB.OverlapInt f x ≤ Erdos36UB.ubExact)
