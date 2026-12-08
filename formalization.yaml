@@ -86,7 +86,7 @@ status:
     OverlapInt f x <= 775186069158899838746700177428097111 /
     2035380368545652430383954561054277632 for all x in [-2, 2], and in fact for all x in R
     via erdos_36_upper_exact_all) and Erdos36UB.erdos_36_upper_decimal (strict decimal bound
-    OverlapInt f x < 0.380855628332897942 for all x in [-2, 2]) — across 156 Lean modules
+    OverlapInt f x < 0.380855628332897942 for all x in [-2, 2]) — across 157 Lean modules
     with zero sorry, zero admit, zero native_decide, and strictly the three standard Lean
     axioms [propext, Classical.choice, Quot.sound]. The discrete-to-continuous equivalence
     between lim_{N -> infty} M(N)/N and the continuous infimum C_{1b} (Haugland 2016) is
