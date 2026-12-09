@@ -6,7 +6,7 @@ on:
 jobs:
   diag:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - name: Install elan & Lean 4.36.0
@@ -16,38 +16,39 @@ jobs:
       - name: Fetch Mathlib cache
         run: |
           lake exe cache get
-      - name: Build DirectData.All (4-way parallel) then measure ConvShard00/05/20a and PairAll
+      - name: Pinpoint exact hanging file among PairAll and ConvShard01..04
         run: |
           set +e
           python3 -c '
           import glob, re
+          # Parallelize DirectData for fast setup
           for f in glob.glob("Erdos36UpperBound/DirectData/[AB][0-9][0-9].lean"):
               s = open(f).read()
               s = re.sub(r"^public import Erdos36UpperBound\.DirectData\.[AB]\d\d\n", "", s, flags=re.M)
               open(f, "w").write(s)
+          # Stub PairShard00..20 proofs ONLY to reach PairAll in 5 seconds (theorem types unchanged!)
           for f in glob.glob("Erdos36UpperBound/DirectCert/PairShard*.lean"):
               s = open(f).read()
               s = re.sub(r"^public import Erdos36UpperBound\.DirectCert\.PairShard.*\n", "", s, flags=re.M)
+              s = s.replace(":= by decide +kernel", ":= by sorry")
               open(f, "w").write(s)
-          for f in ("Erdos36UpperBound/DirectCert/ConvShard00.lean", "Erdos36UpperBound/DirectCert/ConvShard05.lean", "Erdos36UpperBound/DirectCert/ConvShard20a.lean"):
+          # Unchain ConvShard01..04 from PairAll/prev so each runs independently
+          for idx in (1, 2, 3, 4):
+              f = f"Erdos36UpperBound/DirectCert/ConvShard{idx:02d}.lean"
               s = open(f).read()
               s = re.sub(r"^public import Erdos36UpperBound\.DirectCert\.(?:PairAll|ConvShard.*)\n", "", s, flags=re.M)
               open(f, "w").write(s)
           '
-          echo "=== 1. DirectData.All $(date -u +%H:%M:%S) ==="
+          echo "=== 1. DirectData.All + DirectConvZip $(date -u +%H:%M:%S) ==="
           /usr/bin/time -f "DirectData.All elapsed=%e user=%U maxrss=%MKB" lake build Erdos36UpperBound.DirectData.All Erdos36UpperBound.DirectConvZip
-          echo "=== 2. ConvShard00 (timeout 300s) $(date -u +%H:%M:%S) ==="
-          /usr/bin/time -f "ConvShard00 elapsed=%e user=%U maxrss=%MKB" timeout -k 10 300 lake build Erdos36UpperBound.DirectCert.ConvShard00
-          echo "ConvShard00 exit=$?"
-          echo "=== 3. ConvShard05 (timeout 300s) $(date -u +%H:%M:%S) ==="
-          /usr/bin/time -f "ConvShard05 elapsed=%e user=%U maxrss=%MKB" timeout -k 10 300 lake build Erdos36UpperBound.DirectCert.ConvShard05
-          echo "ConvShard05 exit=$?"
-          echo "=== 4. ConvShard20a (timeout 300s) $(date -u +%H:%M:%S) ==="
-          /usr/bin/time -f "ConvShard20a elapsed=%e user=%U maxrss=%MKB" timeout -k 10 300 lake build Erdos36UpperBound.DirectCert.ConvShard20a
-          echo "ConvShard20a exit=$?"
-          echo "=== 5. PairShard00..20 (4-way) $(date -u +%H:%M:%S) ==="
-          /usr/bin/time -f "PairShards elapsed=%e user=%U maxrss=%MKB" lake build $(for i in $(seq -w 0 20); do echo Erdos36UpperBound.DirectCert.PairShard$i; done)
-          echo "=== 6. PairAll (timeout 300s) $(date -u +%H:%M:%S) ==="
-          /usr/bin/time -f "PairAll elapsed=%e user=%U maxrss=%MKB" timeout -k 10 300 lake build Erdos36UpperBound.DirectCert.PairAll
+          echo "=== 2. Stubbed PairShard00..20 $(date -u +%H:%M:%S) ==="
+          /usr/bin/time -f "StubPairShards elapsed=%e user=%U maxrss=%MKB" lake build $(for i in $(seq -w 0 20); do echo Erdos36UpperBound.DirectCert.PairShard$i; done)
+          echo "=== 3. PairAll (timeout 240s) $(date -u +%H:%M:%S) ==="
+          /usr/bin/time -f "PairAll elapsed=%e user=%U maxrss=%MKB" timeout -k 10 240 lake build Erdos36UpperBound.DirectCert.PairAll
           echo "PairAll exit=$?"
+          for idx in 01 02 03 04; do
+            echo "=== 4. ConvShard${idx} (timeout 180s) $(date -u +%H:%M:%S) ==="
+            /usr/bin/time -f "ConvShard${idx} elapsed=%e user=%U maxrss=%MKB" timeout -k 10 180 lake build Erdos36UpperBound.DirectCert.ConvShard${idx}
+            echo "ConvShard${idx} exit=$?"
+          done
           echo "=== DONE $(date -u +%H:%M:%S) ==="
