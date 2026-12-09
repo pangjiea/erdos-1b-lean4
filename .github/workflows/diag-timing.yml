@@ -1,0 +1,32 @@
+name: diag-timing
+on:
+  push:
+    branches: [diag-timing]
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan & Lean 4.36.0
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch Mathlib cache
+        run: |
+          lake exe cache get
+      - name: Timed build of DirectData + PairShard + ConvShard (10 min cap)
+        run: |
+          set +e
+          echo "=== START $(date -u +%H:%M:%S) ==="
+          timeout -k 10 600 stdbuf -oL -eL lake build Solution 2>&1 | while IFS= read -r line; do
+            printf "[%s] %s\n" "$(date -u +%H:%M:%S)" "$line"
+          done
+          echo "=== END/TIMEOUT $(date -u +%H:%M:%S) ==="
+          echo "=== Disk usage of built oleans ==="
+          du -sh .lake/build/lib/lean/Erdos36UpperBound/* 2>/dev/null || true
+          echo "=== Built DirectData oleans ==="
+          ls -lh .lake/build/lib/lean/Erdos36UpperBound/DirectData/*.olean 2>/dev/null | wc -l
+          echo "=== Built DirectCert oleans ==="
+          ls -lh .lake/build/lib/lean/Erdos36UpperBound/DirectCert/*.olean 2>/dev/null || true
