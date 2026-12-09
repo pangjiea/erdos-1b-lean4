@@ -2,7 +2,7 @@ module
 
 public import Erdos36UpperBound.DirectConvZip
 public import Erdos36UpperBound.DirectData.All
-public import Erdos36UpperBound.DirectCert.ConvShard25b
+public import Erdos36UpperBound.DirectCert.ConvShard27
 
 @[expose] public section
 

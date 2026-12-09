@@ -1,8 +1,7 @@
 /- Auto-generated 126-bit packed A blocks (M=65536, R=147, N=9,633,792, D=2^50). -/
 module
 
-public import Erdos36UpperBound.DirectData.Const
-
+public import Erdos36UpperBound.DirectData.A04
 
 @[expose] public section
 
