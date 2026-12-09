@@ -6,7 +6,7 @@ on:
 jobs:
   diag:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Install elan & Lean 4.36.0
@@ -16,25 +16,38 @@ jobs:
       - name: Fetch Mathlib cache
         run: |
           lake exe cache get
-      - name: Parallel DirectData -> PairAll -> ConvShard00,12a,20a probe (30 min cap)
+      - name: Build DirectData.All (4-way parallel) then measure ConvShard00/05/20a and PairAll
         run: |
           set +e
-          # Remove serial chains ONLY on [AB][0-9][0-9].lean (NOT All.lean!) and ConvShard12a/20a so we can measure them immediately!
           python3 -c '
           import glob, re
           for f in glob.glob("Erdos36UpperBound/DirectData/[AB][0-9][0-9].lean"):
               s = open(f).read()
               s = re.sub(r"^public import Erdos36UpperBound\.DirectData\.[AB]\d\d\n", "", s, flags=re.M)
               open(f, "w").write(s)
-          for f in ("Erdos36UpperBound/DirectCert/ConvShard12a.lean", "Erdos36UpperBound/DirectCert/ConvShard20a.lean"):
+          for f in glob.glob("Erdos36UpperBound/DirectCert/PairShard*.lean"):
               s = open(f).read()
-              s = re.sub(r"^public import Erdos36UpperBound\.DirectCert\.ConvShard.*\n", "public import Erdos36UpperBound.DirectCert.PairAll\n", s, flags=re.M)
+              s = re.sub(r"^public import Erdos36UpperBound\.DirectCert\.PairShard.*\n", "", s, flags=re.M)
+              open(f, "w").write(s)
+          for f in ("Erdos36UpperBound/DirectCert/ConvShard00.lean", "Erdos36UpperBound/DirectCert/ConvShard05.lean", "Erdos36UpperBound/DirectCert/ConvShard20a.lean"):
+              s = open(f).read()
+              s = re.sub(r"^public import Erdos36UpperBound\.DirectCert\.(?:PairAll|ConvShard.*)\n", "", s, flags=re.M)
               open(f, "w").write(s)
           '
-          echo "=== START FULL PROBE $(date -u +%H:%M:%S) ==="
-          timeout -k 10 1800 stdbuf -oL -eL lake build Erdos36UpperBound.DirectData.All Erdos36UpperBound.DirectCert.PairAll Erdos36UpperBound.DirectCert.ConvShard00 Erdos36UpperBound.DirectCert.ConvShard12a Erdos36UpperBound.DirectCert.ConvShard20a 2>&1 | while IFS= read -r line; do
-            printf "[%s] %s\n" "$(date -u +%H:%M:%S)" "$line"
-          done
-          echo "=== END FULL PROBE $(date -u +%H:%M:%S) ==="
-          du -sh .lake/build/lib/lean/Erdos36UpperBound/DirectData .lake/build/lib/lean/Erdos36UpperBound/DirectCert 2>/dev/null || true
-          ls -lh .lake/build/lib/lean/Erdos36UpperBound/DirectCert/*.olean 2>/dev/null || true
+          echo "=== 1. DirectData.All $(date -u +%H:%M:%S) ==="
+          /usr/bin/time -f "DirectData.All elapsed=%e user=%U maxrss=%MKB" lake build Erdos36UpperBound.DirectData.All Erdos36UpperBound.DirectConvZip
+          echo "=== 2. ConvShard00 (timeout 300s) $(date -u +%H:%M:%S) ==="
+          /usr/bin/time -f "ConvShard00 elapsed=%e user=%U maxrss=%MKB" timeout -k 10 300 lake build Erdos36UpperBound.DirectCert.ConvShard00
+          echo "ConvShard00 exit=$?"
+          echo "=== 3. ConvShard05 (timeout 300s) $(date -u +%H:%M:%S) ==="
+          /usr/bin/time -f "ConvShard05 elapsed=%e user=%U maxrss=%MKB" timeout -k 10 300 lake build Erdos36UpperBound.DirectCert.ConvShard05
+          echo "ConvShard05 exit=$?"
+          echo "=== 4. ConvShard20a (timeout 300s) $(date -u +%H:%M:%S) ==="
+          /usr/bin/time -f "ConvShard20a elapsed=%e user=%U maxrss=%MKB" timeout -k 10 300 lake build Erdos36UpperBound.DirectCert.ConvShard20a
+          echo "ConvShard20a exit=$?"
+          echo "=== 5. PairShard00..20 (4-way) $(date -u +%H:%M:%S) ==="
+          /usr/bin/time -f "PairShards elapsed=%e user=%U maxrss=%MKB" lake build $(for i in $(seq -w 0 20); do echo Erdos36UpperBound.DirectCert.PairShard$i; done)
+          echo "=== 6. PairAll (timeout 300s) $(date -u +%H:%M:%S) ==="
+          /usr/bin/time -f "PairAll elapsed=%e user=%U maxrss=%MKB" timeout -k 10 300 lake build Erdos36UpperBound.DirectCert.PairAll
+          echo "PairAll exit=$?"
+          echo "=== DONE $(date -u +%H:%M:%S) ==="
