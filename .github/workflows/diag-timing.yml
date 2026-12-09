@@ -6,7 +6,7 @@ on:
 jobs:
   diag:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - name: Install elan & Lean 4.36.0
@@ -16,17 +16,47 @@ jobs:
       - name: Fetch Mathlib cache
         run: |
           lake exe cache get
-      - name: Timed build of DirectData + PairShard + ConvShard (10 min cap)
+      - name: Fast 60s probe of PairShard00 (D256) and ConvShard00 kernel timing
         run: |
           set +e
-          echo "=== START $(date -u +%H:%M:%S) ==="
-          timeout -k 10 600 stdbuf -oL -eL lake build Solution 2>&1 | while IFS= read -r line; do
+          # Temporarily remove B19 chain from B20 so we can test PairShard00 in 30 seconds!
+          cp Erdos36UpperBound/DirectData/B20.lean /tmp/B20.lean.orig
+          sed -i '/DirectData\.B19/d' Erdos36UpperBound/DirectData/B20.lean
+          echo "=== Building DirectConv + DirectConvZip + Const + A00 + B20 ==="
+          time lake build Erdos36UpperBound.DirectConv Erdos36UpperBound.DirectConvZip Erdos36UpperBound.DirectData.Const Erdos36UpperBound.DirectData.A00 Erdos36UpperBound.DirectData.B20
+          cat > TestPair00.lean << 'EOF'
+          module
+          public import Erdos36UpperBound.DirectConv
+          public import Erdos36UpperBound.DirectData.A00
+          public import Erdos36UpperBound.DirectData.B20
+          @[expose] public section
+          open Erdos36UpperBound Erdos36UpperBound.DirectData
+          set_option maxHeartbeats 0
+          theorem t0 : verifyBlockPair A_000 B_146 126 1125899906842624 16 = some 24672 := by decide +kernel
+          theorem t1 : verifyBlockPair A_001 B_145 126 1125899906842624 16 = some 0 := by decide +kernel
+          theorem t2 : verifyBlockPair A_002 B_144 126 1125899906842624 16 = some 0 := by decide +kernel
+          theorem t3 : verifyBlockPair A_003 B_143 126 1125899906842624 16 = some 8965 := by decide +kernel
+          end
+          EOF
+          echo "=== Testing TestPair00.lean (timeout 90s) ==="
+          time timeout -k 5 90 lake env lean TestPair00.lean
+          echo "TestPair00 exit=$?"
+          rm -f TestPair00.lean
+          mv /tmp/B20.lean.orig Erdos36UpperBound/DirectData/B20.lean
+      - name: Parallel DirectData + PairAll + ConvShard00..02 timing (25 min cap)
+        run: |
+          set +e
+          # Remove serial chains between A00..A20 and B00..B20 so 4-core runner builds DirectData in ~10 min
+          python3 -c '
+          import glob, re
+          for f in glob.glob("Erdos36UpperBound/DirectData/[AB]*.lean"):
+              s = open(f).read()
+              s = re.sub(r"^public import Erdos36UpperBound\.DirectData\.[AB]\d\d\n", "", s, flags=re.M)
+              open(f, "w").write(s)
+          '
+          echo "=== START FULL PROBE $(date -u +%H:%M:%S) ==="
+          timeout -k 10 1500 stdbuf -oL -eL lake build Erdos36UpperBound.DirectCert.PairAll Erdos36UpperBound.DirectCert.ConvShard00 Erdos36UpperBound.DirectCert.ConvShard01 Erdos36UpperBound.DirectCert.ConvShard12a 2>&1 | while IFS= read -r line; do
             printf "[%s] %s\n" "$(date -u +%H:%M:%S)" "$line"
           done
-          echo "=== END/TIMEOUT $(date -u +%H:%M:%S) ==="
-          echo "=== Disk usage of built oleans ==="
-          du -sh .lake/build/lib/lean/Erdos36UpperBound/* 2>/dev/null || true
-          echo "=== Built DirectData oleans ==="
-          ls -lh .lake/build/lib/lean/Erdos36UpperBound/DirectData/*.olean 2>/dev/null | wc -l
-          echo "=== Built DirectCert oleans ==="
+          echo "=== END FULL PROBE $(date -u +%H:%M:%S) ==="
           ls -lh .lake/build/lib/lean/Erdos36UpperBound/DirectCert/*.olean 2>/dev/null || true
